@@ -27,6 +27,14 @@ router.use(async (req, res) => {
       data = {};
     }
 
+    if (response.ok && !['GET', 'HEAD'].includes(req.method)) {
+      req.app.get('io')?.to('autenticados').emit('insumos:actualizado', {
+        metodo: req.method,
+        ruta: req.originalUrl,
+        timestamp: new Date().toISOString()
+      });
+    }
+
     res.status(response.status).json(data);
   } catch (err) {
     res.status(502).json({

@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────
 import { useEffect, useState } from 'react'
 import { graphql } from '@/lib/api'
+import { getSocket } from '@/lib/socket'
 import type { Insumo, Venta } from '@/types/api'
 import { useToast } from '@/context/ToastContext'
 import { formatCOP } from '@/lib/format'
@@ -45,18 +46,33 @@ export default function DashboardPage() {
 
   useEffect(() => {
     let activo = true
-    graphql<{ dashboard: DashboardData }>(DASHBOARD_QUERY)
-      .then((data) => {
+    const cargar = async (silencioso = false) => {
+      if (!silencioso) setCargando(true)
+      try {
+        const data = await graphql<{ dashboard: DashboardData }>(DASHBOARD_QUERY)
         if (activo) setDashboard(data.dashboard)
-      })
-      .catch((e: unknown) => {
+      } catch (e: unknown) {
         if (activo) toast(e instanceof Error ? e.message : 'Error cargando el dashboard', 'error')
-      })
-      .finally(() => {
+      } finally {
         if (activo) setCargando(false)
-      })
+      }
+    }
+
+    void cargar()
+
+    const socket = getSocket()
+    const refrescar = () => {
+      void cargar(true)
+    }
+    socket.on('ventas:actualizada', refrescar)
+    socket.on('insumos:actualizado', refrescar)
+    socket.on('recetas:actualizada', refrescar)
+
     return () => {
       activo = false
+      socket.off('ventas:actualizada', refrescar)
+      socket.off('insumos:actualizado', refrescar)
+      socket.off('recetas:actualizada', refrescar)
     }
   }, [toast])
 

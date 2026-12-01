@@ -27,6 +27,14 @@ router.use(async (req, res) => {
       if (value) res.setHeader(header, value);
     }
 
+    if (response.ok && !['GET', 'HEAD'].includes(req.method)) {
+      req.app.get('io')?.to('autenticados').emit('ventas:actualizada', {
+        metodo: req.method,
+        ruta: req.originalUrl,
+        timestamp: new Date().toISOString()
+      });
+    }
+
     res.status(response.status).send(body);
   } catch (err) {
     res.status(502).json({

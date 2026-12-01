@@ -6,6 +6,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '@/lib/api'
+import { disconnectSocket } from '@/lib/socket'
 import type { LoginResponse, Usuario } from '@/types/api'
 
 interface AuthContextValue {
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Aun sin red, cerramos sesión en el cliente
     }
+    disconnectSocket()
     setUsuario(null)
   }, [])
 

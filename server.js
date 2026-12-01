@@ -7,6 +7,8 @@ const express  = require('express');
 const cors     = require('cors');
 const morgan   = require('morgan');
 const path     = require('path');
+const http     = require('http');
+const { Server } = require('socket.io');
 
 const connectDB      = require('./config/database');
 const errorHandler   = require('./middlewares/errorHandler');
@@ -24,12 +26,34 @@ const dashboardGraphql = require('./routes/dashboard.graphql');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
+const httpServer = http.createServer(app);
+const io = new Server(httpServer, {
+  cors: {
+    origin: true,
+    credentials: true
+  }
+});
+
+app.set('io', io);
 
 // ── Middlewares globales ──────────────────────
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(sessionMW); // express-session: controla el inicio de sesión
+io.engine.use(sessionMW);
+
+io.on('connection', (socket) => {
+  const sesion = socket.request.session;
+  if (!sesion?.usuario) {
+    socket.disconnect(true);
+    return;
+  }
+
+  socket.join('autenticados');
+  socket.emit('ws:conectado', { mensaje: 'Conexión WebSocket establecida' });
+});
+
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
@@ -79,12 +103,13 @@ app.use(errorHandler);
 // ── Inicio del servidor ───────────────────────
 if (require.main === module) {
   connectDB();
-  app.listen(PORT, () => {
+  httpServer.listen(PORT, () => {
     console.log('\n╔══════════════════════════════════════╗');
     console.log('║        🌯  Burrito FlowOS            ║');
     console.log('╠══════════════════════════════════════╣');
     console.log(`║  Servidor:  http://localhost:${PORT}     ║`);
     console.log(`║  API Base:  /api/v1/                 ║`);
+    console.log(`║  WebSocket: /socket.io                ║`);
     console.log(`║  Entorno:   ${process.env.NODE_ENV || 'development'}               ║`);
     console.log('╚══════════════════════════════════════╝\n');
   });

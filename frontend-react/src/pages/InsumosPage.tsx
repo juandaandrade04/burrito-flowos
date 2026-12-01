@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
+import { getSocket } from '@/lib/socket'
 import { confirmar } from '@/lib/alerts'
 import type { Insumo, InsumosResponse, Unidad } from '@/types/api'
 import { useToast } from '@/context/ToastContext'
@@ -38,20 +39,34 @@ export default function InsumosPage() {
   const [form, setForm] = useState<FormState>(FORM_VACIO)
   const [guardando, setGuardando] = useState(false)
 
-  const cargar = useCallback(async () => {
-    setCargando(true)
+  const cargar = useCallback(async (silencioso?: unknown) => {
+    const modoSilencioso = silencioso === true
+    if (!modoSilencioso) setCargando(true)
     try {
       const data = await api<InsumosResponse>('GET', '/insumos')
       setInsumos(data.insumos || [])
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Error cargando insumos', 'error')
     } finally {
-      setCargando(false)
+      if (!modoSilencioso) setCargando(false)
     }
   }, [toast])
 
   useEffect(() => {
-    cargar()
+    void cargar()
+  }, [cargar])
+
+  useEffect(() => {
+    const socket = getSocket()
+    const refrescar = () => {
+      void cargar(true)
+    }
+    socket.on('insumos:actualizado', refrescar)
+    socket.on('ventas:actualizada', refrescar)
+    return () => {
+      socket.off('insumos:actualizado', refrescar)
+      socket.off('ventas:actualizada', refrescar)
+    }
   }, [cargar])
 
   const filtrados = insumos.filter((i) =>

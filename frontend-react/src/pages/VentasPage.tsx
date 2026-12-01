@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────
 import { useCallback, useEffect, useState } from 'react'
 import { api, apiDownload } from '@/lib/api'
+import { getSocket } from '@/lib/socket'
 import { confirmar } from '@/lib/alerts'
 import type { Receta, RecetasResponse, Venta, VentasResponse } from '@/types/api'
 import { useToast } from '@/context/ToastContext'
@@ -69,6 +70,20 @@ export default function VentasPage() {
     cargarSelectRecetas()
     cargarVentas()
   }, [cargarSelectRecetas, cargarVentas])
+
+  useEffect(() => {
+    const socket = getSocket()
+    const refrescar = () => {
+      void cargarVentas()
+      void cargarSelectRecetas()
+    }
+    socket.on('ventas:actualizada', refrescar)
+    socket.on('recetas:actualizada', refrescar)
+    return () => {
+      socket.off('ventas:actualizada', refrescar)
+      socket.off('recetas:actualizada', refrescar)
+    }
+  }, [cargarVentas, cargarSelectRecetas])
 
   useEffect(() => {
     if (!recetaSel) {

@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
+import { getSocket } from '@/lib/socket'
 import { confirmar } from '@/lib/alerts'
 import type { Insumo, InsumosResponse, Receta, RecetasResponse, Unidad } from '@/types/api'
 import { useToast } from '@/context/ToastContext'
@@ -40,20 +41,32 @@ export default function RecetasPage() {
   const [form, setForm] = useState<RecetaForm>(FORM_VACIO)
   const [guardando, setGuardando] = useState(false)
 
-  const cargar = useCallback(async () => {
-    setCargando(true)
+  const cargar = useCallback(async (silencioso?: unknown) => {
+    const modoSilencioso = silencioso === true
+    if (!modoSilencioso) setCargando(true)
     try {
       const data = await api<RecetasResponse>('GET', '/recetas')
       setRecetas(data.recetas || [])
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Error cargando recetas', 'error')
     } finally {
-      setCargando(false)
+      if (!modoSilencioso) setCargando(false)
     }
   }, [toast])
 
   useEffect(() => {
-    cargar()
+    void cargar()
+  }, [cargar])
+
+  useEffect(() => {
+    const socket = getSocket()
+    const refrescar = () => {
+      void cargar(true)
+    }
+    socket.on('recetas:actualizada', refrescar)
+    return () => {
+      socket.off('recetas:actualizada', refrescar)
+    }
   }, [cargar])
 
   const abrirNueva = async () => {
