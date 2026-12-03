@@ -47,13 +47,14 @@ test('dashboard GraphQL: sesión, permisos y selección de campos en el gateway'
   process.env.SALES_SERVICE_URL = upstream;
   const gateway = await iniciar(t, require('../server'));
 
-  async function iniciarSesion(rol) {
-    const response = await fetch(`${gateway}/api/v1/auth/login`, {
+  async function iniciarSesion(rol, ruta = '/login') {
+    const response = await fetch(`${gateway}/api/v1/auth${ruta}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ rol })
     });
     assert.equal(response.status, 200);
+    assert.equal(Object.hasOwn(await response.json(), 'token'), false);
     return response.headers.get('set-cookie').split(';')[0];
   }
 
@@ -77,7 +78,7 @@ test('dashboard GraphQL: sesión, permisos y selección de campos en el gateway'
   });
 
   const admin = await iniciarSesion('administrador');
-  const cajero = await iniciarSesion('cajero');
+  const cajero = await iniciarSesion('cajero', '/Login/');
 
   await t.test('administrador obtiene inventario y ventas con una consulta', async () => {
     const antes = new Date().toISOString().slice(0, 10);

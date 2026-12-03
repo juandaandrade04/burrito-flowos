@@ -52,7 +52,7 @@ router.use(async (req, res) => {
 
     // ── Crear la sesión local al iniciar sesión ──
     // El JWT se guarda SOLO en la sesión del servidor (nunca en el navegador).
-    if (req.path === '/login' && response.status === 200 && data.usuario) {
+    if (req.method === 'POST' && /^\/login\/?$/i.test(req.path) && response.ok && data?.usuario) {
       req.session.usuario = {
         id:     data.usuario.id,
         nombre: data.usuario.nombre,
@@ -60,10 +60,9 @@ router.use(async (req, res) => {
         rol:    data.usuario.rol
       };
       req.session.token = data.token;
-
-      // Se elimina el token de la respuesta para no exponerlo al cliente.
-      delete data.token;
     }
+    // Nunca reenviar el token del servicio al cliente.
+    delete data?.token;
 
     // ── Destruir la sesión al cerrar sesión ──
     // (aunque auth-service no responda 200, la sesión local debe destruirse)

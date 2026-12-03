@@ -1,6 +1,5 @@
 // controllers/AuthController.js
 const jwt     = require('jsonwebtoken');
-const bcrypt  = require('bcryptjs');
 const Usuario = require('../models/Usuario');
 
 // ── POST /api/v1/auth/login ───────────────────
@@ -31,15 +30,11 @@ exports.login = async (req, res, next) => {
       });
     }
 
-    // Generar JWT
-    const payload = {
+    // El JWT está firmado y su contenido es legible. Solo incluye datos de acceso.
+    const token = jwt.sign({
       id:     usuario._id,
-      nombre: usuario.nombre,
-      email:  usuario.email,
       rol:    usuario.rol
-    };
-
-    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+    }, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN || '8h'
     });
 

@@ -18,7 +18,7 @@ const verifyToken = (req, res, next) => {
 
   try {
     const decoded  = jwt.verify(token, process.env.JWT_SECRET);
-    req.usuario    = decoded;   // { id, nombre, email, rol, iat, exp }
+    req.usuario    = decoded;   // { id, rol, iat, exp }
     next();
   } catch (err) {
     const mensaje = err.name === 'TokenExpiredError'
